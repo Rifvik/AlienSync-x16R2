@@ -35,6 +35,9 @@ ALL_MODES: List[Tuple[str, str]] = [
     ("split", "Screen Sync: Left / Right Split"),
     ("screen_ripple", "Screen Sync: Motion Ripples"),
     ("screen_wave", "Screen Sync: Flowing Palette Wave"),
+    # Emoji & Custom Per-LED Modes
+    ("emoji", "Emoji Display (Animated Pixel Art)"),
+    ("custom", "Custom Per-LED Paint (Self-Defined)"),
     # Ripple & Reactive Modes
     ("ripple_keys", "Smooth Typing Ripple"),
     ("ripple_auto", "Raindrop Ripples (Auto + Keys)"),

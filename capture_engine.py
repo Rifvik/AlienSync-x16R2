@@ -13,7 +13,7 @@ Pure NumPy + MSS implementation (zero OpenCV bloat — keeps standalone .exe tin
 from __future__ import annotations
 
 import ctypes
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 import mss
@@ -134,6 +134,13 @@ class SyncConfig:
     fps: int = 35                     # 15 .. 60 updates per second
     crop_black_bars: bool = True      # Ignore cinema letterbox/pillarbox bars
     midtone_lift: float = 0.78        # Compensates for hardware gamma^2 curve
+    # Emoji Display settings
+    emoji_name: str = "heart"         # Key from emoji_art.EMOJI_LIST
+    emoji_animate: bool = True        # Enable live animation (heartbeat, flicker, blink, etc.)
+    emoji_bg_mode: str = "glow"       # "dark", "glow", or "screen"
+    # Custom Per-LED Paint settings ("kb:<hw_id>" or "ch:<hw_id>" -> [r, g, b])
+    custom_leds: Dict[str, List[int]] = field(default_factory=dict)
+    custom_presets: Dict[str, Dict[str, List[int]]] = field(default_factory=dict)
 
 
 @dataclass

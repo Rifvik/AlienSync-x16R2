@@ -1,6 +1,6 @@
-# AlienSync — Standalone Screen-Synced RGB & Smooth Effects for Alienware x16 R2
+# AlienSync — Standalone Screen-Synced RGB, Animated Emojis & Per-LED Studio for Alienware x16 R2
 
-A lightweight, **100% standalone** real-time screen-to-RGB studio and smooth effects engine built for the **Alienware x16 R2**.
+A lightweight, **100% standalone** real-time screen-to-RGB studio, animated pixel-art emoji display, custom per-LED painter, and smooth effects engine built for the **Alienware x16 R2**.
 
 - **Zero Alienware Command Center (AWCC) required**
 - **Zero AlienFX-Tools / `LightFX.dll` required**
@@ -28,42 +28,57 @@ pip install -r requirements.txt
 python aliensync.py
 ```
 CLI options:
-- `python aliensync.py` — Launch dark-mode GUI & start syncing immediately
+- `python aliensync.py` — Launch dark-mode RGB Studio GUI
+- `python aliensync.py --emoji heart` — Launch directly into Animated Red Heart Emoji Display
 - `python aliensync.py --headless` — Run silently in background using `config.json`
-- `python aliensync.py --test` — Run a 2.6-second live smooth ripple hardware test
+- `python aliensync.py --test` — Run a 2.6-second live smooth ripple test (add `--emoji heart` to test the beating heart)
 
 ---
 
-## All 14 Lighting Modes
+## Features & All 16 Modes
+
+### Custom Per-LED Painter (Self-Defined LED Studio)
+- **Paint Every Single LED:** Left-click or click-and-drag across any of the **88 keyboard keys** or **10 AW-ELC chassis / stadium / logo / touchpad LEDs** directly on the live deck to paint them in real time; right-click to erase.
+- **Full Color Picker + Quick Neon Swatches:** Pick any exact RGB color, fill all/keyboard/chassis, clear all, or **Grab Current Live Frame** to snapshot your screen sync or effects and edit key-by-key.
+- **Named Presets:** Save, load, and delete unlimited custom LED layouts (persisted automatically to `config.json`).
+- **Ripple Overlay Compatible:** Keep Smooth Keypress Ripples active right on top of your custom-painted keyboard!
+
+### Animated Pixel-Art Emoji Display (12 Built-In Icons)
+Hand-crafted for the Alienware x16 R2's exact 16×6 physical key grid with matching stadium ring glow, live animations, and selectable backgrounds (**Dark / Clean**, **Soft Matching Aura**, or **Live Screen Sync Behind Emoji**):
+- **Red Heart (Beating)** — Authentic lub-dub heartbeat pulse + ruby highlight
+- **Alienware Head** — Iconic cyan silhouette with pulsing emerald eyes
+- **Happy Smiley** — Warm golden face with periodic blink
+- **Flickering Fire** — Organic rising animated flames
+- **Golden Star** — Shimmering 5-point twinkling star
+- **Lightning Bolt** — Electric neon surge flash
+- **Royal Crown** — Gold crown with gleaming ruby/sapphire jewels
+- **Arcade Ghost** — Floating neon cyan arcade ghost
+- **Music Note** — Pulsing magenta eighth note
+- **Dual Hearts** — Twin pink & cyan beating hearts
+- **Rainbow Arc** — Shimmering curved rainbow arch
+- **Pro Gamer** — Neon cyan WASD + crimson arrows + purple deck
+- One-click **"Customize in Per-LED Painter"** loads any emoji straight onto the painter canvas so you can recolor or edit individual keys!
 
 ### Screen-Sync Modes (Hybrid Intel + NVIDIA Optimus Safe!)
-Uses fast GDI capture (`mss`) + pure NumPy processing — works cleanly across both iGPU/dGPU displays and DirectX 12 borderless games where DXGI capture often fails. Supports **Auto (Active Window's Monitor)**, specific monitor selection, or **All Monitors Combined**.
+Uses fast GDI capture (`mss`) + pure NumPy processing — works cleanly across both iGPU/dGPU displays and DirectX 12 borderless games where DXGI capture often fails.
+1. **Screen Sync: Per-Key Spatial (2D Mirror)**
+2. **Screen Sync: Edge Ambilight (Cinema)**
+3. **Screen Sync: Vivid Dominant**
+4. **Screen Sync: Left / Right Split**
+5. **Screen Sync: Motion Ripples**
+6. **Screen Sync: Flowing Palette Wave**
 
-1. **Screen Sync: Per-Key Spatial (2D Mirror)** — Every individual key mirrors its exact matching region on screen.
-2. **Screen Sync: Edge Ambilight (Cinema)** — Samples outer screen borders for movie/gaming surround glow.
-3. **Screen Sync: Vivid Dominant** — Extracts the richest accent color on screen across all LEDs.
-4. **Screen Sync: Left / Right Split** — Smooth stereo color gradient from left half to right half of your screen.
-5. **Screen Sync: Motion Ripples** — Automatically fires smooth circular ripples from wherever bright flashes or action happen on screen.
-6. **Screen Sync: Flowing Palette Wave** — Extracts the live palette from your screen and flows it smoothly as a diagonal ribbon.
-
-### Smooth Ripple & Reactive Modes
-7. **Smooth Typing Ripple** — Aspect-corrected circular Gaussian waves expand smoothly from every key you press.
-8. **Raindrop Ripples (Auto + Keys)** — Organic concentric ripples bloom continuously across the keyboard like glowing raindrops on water, plus react to your typing.
-9. **Reactive Key Trail (Embers)** — Keys ignite brightly on press and fade out smoothly like warm embers.
-
-### Smooth Animated Modes
-10. **Aurora Borealis** — Multi-layer flowing emerald, cyan, and violet northern lights curtains.
-11. **Smooth Rainbow Wave** — Liquid diagonal spectrum wave.
-12. **Alienware Cyber Plasma** — Smooth 2D radial interference plasma waves in cyan, violet, and magenta.
-13. **Starlight Twinkle** — Deep midnight sky with soft cosine-eased twinkling stars.
-14. **Smooth Breathing Glow** — Silky sinusoidal breathing in your chosen color theme or cycling spectrum.
-
----
-
-## Keypress Ripple Overlay & Live Controls
-- **Smooth Keypress Ripple Overlay:** Toggle on to fire circular typing ripples **on top of any mode** (including live 2D Screen Sync!).
-- **Interactive Preview Canvas:** Click any key in the live preview to trigger a ripple, or click Chassis `#1–#10` to blink & identify that physical zone on your laptop.
-- **Tuning:** Brightness, Effect/Ripple Speed (`0.25x–2.5x`), Screen Vibrance, Temporal Smoothing, Target FPS (`15–60`), Dark Scene Floor, and Auto-Crop Cinema Black Bars.
+### Smooth Ripple & Animated Modes
+7. **Emoji Display (Animated Pixel Art)**
+8. **Custom Per-LED Paint (Self-Defined)**
+9. **Smooth Typing Ripple** — Aspect-corrected circular Gaussian waves on every keypress
+10. **Raindrop Ripples (Auto + Keys)** — Concentric blooming ripples + typing ripples
+11. **Reactive Key Trail (Embers)** — Glowing key fade trails
+12. **Aurora Borealis** — Flowing emerald, cyan, and violet northern lights
+13. **Smooth Rainbow Wave** — Liquid diagonal spectrum wave
+14. **Alienware Cyber Plasma** — 2D radial interference waves
+15. **Starlight Twinkle** — Midnight sky with soft twinkling stars
+16. **Smooth Breathing Glow** — Silky sinusoidal breathing
 
 ---
 
