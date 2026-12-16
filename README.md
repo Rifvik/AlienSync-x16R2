@@ -20,7 +20,8 @@ Talks directly to both Alienware USB HID lighting controllers via Windows native
 ### Option 1: Standalone `AlienSync.exe` (No Python / No Install)
 1. Download `AlienSync.exe` from the [Releases](../../releases) page (or build it locally via `build_exe.bat`).
 2. Double-click `AlienSync.exe` — your keyboard and chassis RGB sync immediately!
-3. Optional: check **"Start silently in background with Windows"** inside the app so it launches automatically on login (`AlienSync.exe --headless`).
+3. **System Tray Integration:** Minimizing or closing the window hides AlienSync into the **Windows System Tray** (cyan Alien icon near your clock) so RGB keeps running silently. Click the tray icon to reopen anytime, right-click for **Quick Modes / Pause / Quit**, or click **Quit** in the header to exit completely. Double-clicking `AlienSync.exe` while already running in the tray automatically brings the existing window to the front!
+4. Optional: check **"Start silently in tray with Windows"** inside the app so it launches automatically in the tray on login (`AlienSync.exe --headless`).
 
 ### Option 2: Run from Source (Python 3.10+)
 ```bash

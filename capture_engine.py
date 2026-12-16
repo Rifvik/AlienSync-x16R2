@@ -141,6 +141,8 @@ class SyncConfig:
     # Custom Per-LED Paint settings ("kb:<hw_id>" or "ch:<hw_id>" -> [r, g, b])
     custom_leds: Dict[str, List[int]] = field(default_factory=dict)
     custom_presets: Dict[str, Dict[str, List[int]]] = field(default_factory=dict)
+    # System Tray behavior
+    minimize_to_tray: bool = True     # Minimize & Close button hide to Windows System Tray
 
 
 @dataclass

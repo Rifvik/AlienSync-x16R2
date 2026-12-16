@@ -56,6 +56,7 @@ from emoji_art import (
     snapshot_emoji_to_custom,
 )
 from lightfx_driver import LedInfo, LightFXDriver
+from tray_icon import SingleInstanceGuard, WindowsTrayIcon, create_aliensync_hicon
 
 
 # Store config.json next to AlienSync.exe when frozen, or next to aliensync.py in source mode
@@ -449,7 +450,14 @@ class AlienSyncApp:
     ACCENT = "#00E5FF"
     ACCENT_DARK = "#009BB0"
 
-    def __init__(self, driver: LightFXDriver, worker: SyncWorker, config: SyncConfig) -> None:
+    def __init__(
+        self,
+        driver: LightFXDriver,
+        worker: SyncWorker,
+        config: SyncConfig,
+        start_minimized: bool = False,
+        wake_msg_id: int = 0,
+    ) -> None:
         self.driver = driver
         self.worker = worker
         self.config = config
@@ -458,13 +466,18 @@ class AlienSyncApp:
         self.paint_mode: bool = (config.sync_mode == "custom")
         self.brush_rgb: Tuple[int, int, int] = (0, 229, 255)
         self._last_painted_led: Optional[Tuple[int, int]] = None
+        self._tray_notified: bool = False
+        self._closing: bool = False
+        self._hidden_in_tray: bool = False
+        self._win_hicon: Optional[int] = None
 
         self.root = tk.Tk()
         self.root.title("AlienSync — Alienware x16 R2 RGB Studio")
         self.root.configure(bg=self.BG)
-        self.root.geometry("860x780")
-        self.root.minsize(800, 720)
-        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.geometry("860x795")
+        self.root.minsize(800, 735)
+        self.root.protocol("WM_DELETE_WINDOW", self._on_window_close_btn)
+        self.root.bind("<Unmap>", self._on_window_unmap)
 
         self._style_ttk()
         self._kb_rects: Dict[Tuple[int, int], int] = {}
@@ -472,8 +485,107 @@ class AlienSyncApp:
         self._hitboxes: List[Tuple[float, float, float, float, LedInfo]] = []
         self._emoji_buttons: Dict[str, tk.Button] = {}
         self._build_ui()
+        self._apply_window_icon()
         self._update_canvas_hint()
+
+        # Start native Windows System Tray icon
+        self.tray = WindowsTrayIcon(
+            tooltip="AlienSync — Alienware x16 R2 RGB Studio",
+            on_show=lambda: self._dispatch_ui(self.show_window),
+            on_toggle_pause=lambda: self._dispatch_ui(self._on_toggle_sync),
+            on_quick_mode=lambda m, e: self._dispatch_ui(lambda: self._apply_tray_quick_mode(m, e)),
+            on_quit=lambda: self._dispatch_ui(self.quit_app),
+            is_paused_fn=lambda: not self.worker.is_running,
+            wake_msg_id=wake_msg_id,
+        )
+        self.tray.start()
+
+        if start_minimized:
+            self._hidden_in_tray = True
+            self.root.withdraw()
+
         self._schedule_preview_tick()
+
+    def _dispatch_ui(self, fn) -> None:
+        if self._closing:
+            return
+        try:
+            self.root.after(0, fn)
+        except Exception:
+            pass
+
+    def _apply_window_icon(self) -> None:
+        """Apply custom glowing cyan AlienSync HICON to the Tk window titlebar & taskbar."""
+        try:
+            self.root.update_idletasks()
+            user32 = ctypes.windll.user32
+            user32.GetParent.argtypes = [ctypes.c_void_p]
+            user32.GetParent.restype = ctypes.c_void_p
+            user32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
+            user32.SendMessageW.restype = ctypes.c_ssize_t
+            hwnd = user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
+            hicon = create_aliensync_hicon(32)
+            if hicon:
+                self._win_hicon = hicon
+                WM_SETICON = 0x0080
+                user32.SendMessageW(hwnd, WM_SETICON, 0, hicon)
+                user32.SendMessageW(hwnd, WM_SETICON, 1, hicon)
+        except Exception:
+            pass
+
+    def hide_to_tray(self, notify: bool = True) -> None:
+        if self._closing:
+            return
+        self._hidden_in_tray = True
+        try:
+            self.root.withdraw()
+        except Exception:
+            pass
+        if notify and not self._tray_notified:
+            self._tray_notified = True
+            self.tray.show_balloon(
+                "AlienSync minimized to tray",
+                "RGB sync continues in the background. Click the tray icon to reopen, or right-click to Quit.",
+            )
+
+    def show_window(self) -> None:
+        if self._closing:
+            return
+        self._hidden_in_tray = False
+        try:
+            self.root.deiconify()
+            self.root.state("normal")
+            self.root.lift()
+            self.root.attributes("-topmost", True)
+            self.root.after(120, lambda: self.root.attributes("-topmost", False))
+            self.root.focus_force()
+        except Exception:
+            pass
+
+    def _on_window_unmap(self, evt: tk.Event) -> None:
+        if self._closing or evt.widget is not self.root:
+            return
+        if self.config.minimize_to_tray and not self._hidden_in_tray:
+            try:
+                if self.root.state() == "iconic":
+                    self.root.after(10, lambda: self.hide_to_tray(notify=True))
+            except Exception:
+                pass
+
+    def _on_window_close_btn(self) -> None:
+        if self.config.minimize_to_tray:
+            self.hide_to_tray(notify=True)
+        else:
+            self.quit_app()
+
+    def _apply_tray_quick_mode(self, mode_key: str, emoji_key: Optional[str]) -> None:
+        if emoji_key:
+            self._select_emoji(emoji_key)
+        else:
+            self._switch_mode(mode_key)
+            if mode_key == "custom":
+                self.paint_mode = True
+                self._update_canvas_hint()
 
     def _style_ttk(self) -> None:
         style = ttk.Style(self.root)
@@ -574,11 +686,26 @@ class AlienSyncApp:
             activebackground=self.ACCENT_DARK,
             activeforeground="#FFFFFF",
             relief="flat",
-            padx=16,
+            padx=14,
             pady=6,
             cursor="hand2",
         )
-        self.toggle_btn.pack(side="left")
+        self.toggle_btn.pack(side="left", padx=(0, 8))
+
+        tk.Button(
+            btn_col,
+            text="Quit",
+            command=self.quit_app,
+            font=("Segoe UI", 9, "bold"),
+            bg="#351924",
+            fg="#FF7A95",
+            activebackground="#4A2232",
+            activeforeground="#FFFFFF",
+            relief="flat",
+            padx=11,
+            pady=6,
+            cursor="hand2",
+        ).pack(side="left")
 
         # Status bar
         status_bar = tk.Frame(self.root, bg=self.CARD, highlightbackground=self.BORDER, highlightthickness=1, padx=14, pady=6)
@@ -725,10 +852,24 @@ class AlienSyncApp:
             font=("Segoe UI", 9),
         ).pack(anchor="w", pady=(0, 4))
 
+        self.tray_var = tk.BooleanVar(value=self.config.minimize_to_tray)
+        tk.Checkbutton(
+            left,
+            text="Minimize to system tray on close / minimize",
+            variable=self.tray_var,
+            command=self._on_tray_toggle,
+            bg=self.CARD,
+            fg=self.TEXT,
+            selectcolor="#182030",
+            activebackground=self.CARD,
+            activeforeground=self.TEXT,
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(0, 4))
+
         self.autostart_var = tk.BooleanVar(value=get_autostart_enabled())
         tk.Checkbutton(
             left,
-            text="Start silently in background with Windows",
+            text="Start silently in tray with Windows",
             variable=self.autostart_var,
             command=self._on_autostart_toggle,
             bg=self.CARD,
@@ -1369,6 +1510,9 @@ class AlienSyncApp:
     def _on_crop_toggle(self) -> None:
         self._set_cfg("crop_black_bars", bool(self.crop_var.get()))
 
+    def _on_tray_toggle(self) -> None:
+        self._set_cfg("minimize_to_tray", bool(self.tray_var.get()))
+
     def _on_autostart_toggle(self) -> None:
         ok = set_autostart_enabled(bool(self.autostart_var.get()))
         if not ok:
@@ -1388,25 +1532,49 @@ class AlienSyncApp:
         self.worker.run_rainbow_sweep(duration=2.4)
 
     def _schedule_preview_tick(self) -> None:
-        self.status_lbl.configure(text=self.worker.status_text)
-        colors = self.worker.get_latest_colors_copy()
-        if colors:
-            for led in self.driver.chassis_leds:
-                c = colors.get((led.dev_idx, led.light_idx))
-                rid = self._chassis_rects.get(led.light_idx)
-                if c and rid:
-                    self.canvas.itemconfigure(rid, fill=_rgb_to_hex(c))
-            for key, rid in self._kb_rects.items():
-                c = colors.get(key)
-                if c:
-                    self.canvas.itemconfigure(rid, fill=_rgb_to_hex(c))
-        self.root.after(33, self._schedule_preview_tick)
+        if self._closing:
+            return
+        if not self._hidden_in_tray:
+            self.status_lbl.configure(text=self.worker.status_text)
+            colors = self.worker.get_latest_colors_copy()
+            if colors:
+                for led in self.driver.chassis_leds:
+                    c = colors.get((led.dev_idx, led.light_idx))
+                    rid = self._chassis_rects.get(led.light_idx)
+                    if c and rid:
+                        self.canvas.itemconfigure(rid, fill=_rgb_to_hex(c))
+                for key, rid in self._kb_rects.items():
+                    c = colors.get(key)
+                    if c:
+                        self.canvas.itemconfigure(rid, fill=_rgb_to_hex(c))
+        self.root.after(33 if not self._hidden_in_tray else 250, self._schedule_preview_tick)
 
-    def _on_close(self) -> None:
+    def quit_app(self) -> None:
+        if self._closing:
+            return
+        self._closing = True
         save_config(self.config)
+        try:
+            self.tray.stop()
+        except Exception:
+            pass
+        if self._win_hicon:
+            try:
+                u32 = ctypes.windll.user32
+                u32.DestroyIcon.argtypes = [ctypes.c_void_p]
+                u32.DestroyIcon(self._win_hicon)
+            except Exception:
+                pass
+            self._win_hicon = None
         self.worker.stop()
         self.driver.release()
-        self.root.destroy()
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
+
+    def _on_close(self) -> None:
+        self.quit_app()
 
     def run(self) -> None:
         self.root.mainloop()
@@ -1512,14 +1680,27 @@ def main() -> int:
         run_hardware_test(driver, emoji_key=args.emoji)
         return 0
 
-    if args.headless:
-        run_headless(driver, config)
+    # Ensure only one AlienSync instance owns the USB HID controllers; wake existing window if already running
+    guard = SingleInstanceGuard()
+    if not guard.acquire():
+        driver.release()
         return 0
 
-    worker = SyncWorker(driver, config)
-    worker.start()
-    app = AlienSyncApp(driver, worker, config)
-    app.run()
+    try:
+        worker = SyncWorker(driver, config)
+        worker.start()
+        # Both normal launch and --headless now include the Windows System Tray icon!
+        # (--headless simply starts minimized in the tray so you can click it anytime to open or quit.)
+        app = AlienSyncApp(
+            driver,
+            worker,
+            config,
+            start_minimized=bool(args.headless),
+            wake_msg_id=guard.wake_msg_id,
+        )
+        app.run()
+    finally:
+        guard.release()
     return 0
 
 
