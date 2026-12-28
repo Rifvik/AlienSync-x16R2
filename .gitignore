@@ -7,3 +7,5 @@ config.json
 aliensync_error.log
 .venv/
 venv/
+rust-tauri/src-tauri/target/
+rust-tauri/src-tauri/gen/
