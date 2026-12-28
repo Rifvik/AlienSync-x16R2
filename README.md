@@ -1,5 +1,7 @@
 # AlienSync — Standalone Screen-Synced RGB, Animated Emojis & Per-LED Studio for Alienware x16 R2
 
+> **NEW in v2 (`rust-tauri/`):** Native **Rust + Tauri v2** rewrite (**4.43 MB** single `.exe`, zero Python/Node/AWCC/LightFX.dll) adding **WASAPI Loopback 16-band Audio Visualizer** (`audio_spectrum` & `audio_pulse`), **event-driven Win32 `WH_KEYBOARD_LL` keyboard hook**, **Live GPU/CPU Thermal Guard** (dynamic `nvml.dll`), **Per-Game Auto-Profile Switching**, **WLED UDP DDP desk-strip sync**, and a modern 60 FPS interactive 98-LED Studio UI. Build directly with `cd rust-tauri\src-tauri && cargo build --release` (or `rust-tauri\build_release.bat`).
+
 A lightweight, **100% standalone** real-time screen-to-RGB studio, animated pixel-art emoji display, custom per-LED painter, and smooth effects engine built for the **Alienware x16 R2**.
 
 - **Zero Alienware Command Center (AWCC) required**

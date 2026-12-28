@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlienSync v2 — Alienware x16 R2 RGB Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">👽</div>
+        <div>
+          <div class="brand-title">AlienSync <span class="badge-v2">v2 · RUST</span></div>
+          <div class="brand-sub" id="status-line">Initializing native HID engine…</div>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill pill-hw" id="hw-badge">Detecting HID…</span>
+        <span class="pill pill-fps" id="fps-badge">0.0 FPS</span>
+        <span class="pill pill-profile hidden" id="profile-badge">Profile</span>
+        <button class="btn btn-ghost" id="btn-rainbow" title="Run a 2.4s hardware rainbow sweep">🌈 Sweep</button>
+        <button class="btn btn-primary" id="btn-pause">⏸ Pause</button>
+      </div>
+    </header>
+
+    <!-- Live Interactive 98-LED Hardware Deck -->
+    <section class="deck-card">
+      <div class="deck-header">
+        <div class="deck-title">
+          <span class="live-dot" id="live-dot"></span>
+          <span>Alienware x16 R2 Live Deck</span>
+          <span class="deck-hint" id="deck-hint">Click any key to fire a ripple</span>
+        </div>
+        <div class="deck-readout" id="hover-readout">98 LEDs · 88 Keys + 10 AW-ELC Chassis</div>
+      </div>
+      <div class="deck-canvas-wrap">
+        <canvas id="led-canvas" width="1120" height="310"></canvas>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="studio">✨ Studio & Modes</button>
+      <button class="tab" data-tab="audio-tel">🎵 Audio & Telemetry</button>
+      <button class="tab" data-tab="profiles">🎮 Auto-Profiles & WLED</button>
+      <button class="tab" data-tab="hardware">⚙️ Hardware & System</button>
+    </nav>
+
+    <!-- TAB 1: STUDIO & MODES -->
+    <main class="tab-panel active" id="tab-studio">
+      <div class="grid-2col">
+        <!-- Left: Mode Picker + Contextual Creative Panel -->
+        <div class="stack">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Lighting Modes (19)</h2>
+              <span class="muted" id="active-mode-label">per_key</span>
+            </div>
+            <div id="mode-groups" class="mode-groups"></div>
+          </section>
+
+          <!-- Contextual: Emoji Picker -->
+          <section class="panel hidden" id="emoji-panel">
+            <div class="panel-head">
+              <h2>Animated Pixel-Art Emojis</h2>
+              <button class="btn btn-sm btn-ghost" id="btn-emoji-to-custom">🎨 Edit in Painter</button>
+            </div>
+            <div id="emoji-grid" class="chip-grid"></div>
+            <div class="row-controls mt-12">
+              <label class="toggle">
+                <input type="checkbox" id="chk-emoji-animate" />
+                <span>Live Animation</span>
+              </label>
+              <label class="field-inline">
+                <span>Backdrop</span>
+                <select id="sel-emoji-bg">
+                  <option value="glow">Soft Matching Aura</option>
+                  <option value="dark">Dark / Clean</option>
+                  <option value="screen">Live Screen Sync Behind Emoji</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <!-- Contextual: Custom Per-LED Painter -->
+          <section class="panel hidden" id="custom-panel">
+            <div class="panel-head">
+              <h2>Custom Per-LED Studio</h2>
+              <span class="muted">Left-drag paint · Right-click erase</span>
+            </div>
+            <div class="painter-bar">
+              <label class="color-pick-wrap">
+                <span>Brush</span>
+                <input type="color" id="paint-color" value="#00e5ff" />
+              </label>
+              <div id="swatch-row" class="swatch-row"></div>
+            </div>
+            <div class="btn-row mt-10">
+              <button class="btn btn-sm btn-ghost" id="btn-fill-all">Fill All</button>
+              <button class="btn btn-sm btn-ghost" id="btn-fill-kb">Fill Keys</button>
+              <button class="btn btn-sm btn-ghost" id="btn-fill-ch">Fill Chassis</button>
+              <button class="btn btn-sm btn-ghost" id="btn-grab-live">📸 Grab Live Frame</button>
+              <button class="btn btn-sm btn-danger" id="btn-clear-all">Clear</button>
+            </div>
+            <div class="preset-bar mt-12">
+              <input type="text" id="preset-name" placeholder="New preset name…" />
+              <button class="btn btn-sm btn-primary" id="btn-save-preset">Save Preset</button>
+            </div>
+            <div id="preset-list" class="preset-list mt-10"></div>
+          </section>
+        </div>
+
+        <!-- Right: Live Tuning Controls -->
+        <div class="stack">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Display & Reactive Controls</h2>
+              <button class="btn btn-sm btn-ghost" id="btn-refresh-mons">↻ Monitors</button>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Capture Monitor</span>
+                <select id="sel-monitor"></select>
+              </label>
+              <label class="field">
+                <span>Chassis / Stadium Mode</span>
+                <select id="sel-chassis">
+                  <option value="spatial">Spatial Perimeter</option>
+                  <option value="edge_avg">Screen Edge Average</option>
+                  <option value="dominant">Vivid Dominant</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Ripple / Accent Theme</span>
+                <select id="sel-ripple-theme">
+                  <option value="rainbow">Cycling Rainbow</option>
+                  <option value="contrast">Screen Contrast / Shimmer</option>
+                  <option value="cyan">Alienware Cyan</option>
+                  <option value="magenta">Neon Plasma</option>
+                  <option value="fire">Solar Ember</option>
+                  <option value="white">Ice White</option>
+                </select>
+              </label>
+              <div class="field toggle-stack">
+                <label class="toggle">
+                  <input type="checkbox" id="chk-key-ripple" />
+                  <span>Global Keypress Ripple Overlay</span>
+                </label>
+                <label class="toggle">
+                  <input type="checkbox" id="chk-crop-bars" />
+                  <span>Auto-Crop Cinema Black Bars</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="sliders mt-12">
+              <div class="slider-row">
+                <div class="slider-label"><span>Brightness</span><strong id="val-brightness">100%</strong></div>
+                <input type="range" id="rng-brightness" min="0" max="100" step="1" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Target FPS</span><strong id="val-fps">45 FPS</strong></div>
+                <input type="range" id="rng-fps" min="15" max="60" step="1" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Color Vibrance</span><strong id="val-vibrance">1.45×</strong></div>
+                <input type="range" id="rng-vibrance" min="0.5" max="2.5" step="0.05" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Temporal Smoothing</span><strong id="val-smoothing">50%</strong></div>
+                <input type="range" id="rng-smoothing" min="0" max="0.92" step="0.02" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Effect & Ripple Speed</span><strong id="val-speed">1.00×</strong></div>
+                <input type="range" id="rng-speed" min="0.25" max="2.5" step="0.05" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Dark Scene Floor</span><strong id="val-floor">4%</strong></div>
+                <input type="range" id="rng-floor" min="0" max="25" step="1" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-label"><span>Midtone Gamma Lift</span><strong id="val-lift">0.78</strong></div>
+                <input type="range" id="rng-lift" min="0.45" max="1.35" step="0.02" />
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: AUDIO & TELEMETRY -->
+    <main class="tab-panel" id="tab-audio-tel">
+      <div class="grid-2col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>WASAPI Loopback Audio Visualizer</h2>
+            <span class="pill pill-hw" id="audio-device-badge">Checking…</span>
+          </div>
+          <canvas id="audio-canvas" width="540" height="170" class="audio-canvas"></canvas>
+          <div class="meter-row mt-10">
+            <div class="metric-mini"><span>Bass</span><strong id="m-bass">0%</strong></div>
+            <div class="metric-mini"><span>Mid</span><strong id="m-mid">0%</strong></div>
+            <div class="metric-mini"><span>Treble</span><strong id="m-treble">0%</strong></div>
+            <div class="metric-mini"><span>Beat</span><strong id="m-beat">—</strong></div>
+          </div>
+          <div class="slider-row mt-12">
+            <div class="slider-label"><span>Audio Sensitivity</span><strong id="val-audio-sens">1.35×</strong></div>
+            <input type="range" id="rng-audio-sens" min="0.3" max="3.0" step="0.05" />
+          </div>
+          <div class="btn-row mt-12">
+            <button class="btn btn-primary" id="btn-mode-spectrum">Activate Spectrum Mode</button>
+            <button class="btn btn-ghost" id="btn-mode-pulse">Activate Beat Shockwave</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Live Hardware Thermal Guard</h2>
+            <span class="pill pill-hw" id="gpu-name-badge">Probing NVML…</span>
+          </div>
+          <div class="tel-grid">
+            <div class="tel-card">
+              <span>GPU Temp</span>
+              <strong id="tel-gpu-temp">—</strong>
+            </div>
+            <div class="tel-card">
+              <span>GPU Load / Power</span>
+              <strong id="tel-gpu-load">—</strong>
+            </div>
+            <div class="tel-card">
+              <span>CPU Usage</span>
+              <strong id="tel-cpu-load">0%</strong>
+            </div>
+            <div class="tel-card">
+              <span>RAM Usage</span>
+              <strong id="tel-ram-load">0%</strong>
+            </div>
+          </div>
+          <div class="form-grid mt-12">
+            <label class="field">
+              <span>Thermal Source</span>
+              <select id="sel-thermal-source">
+                <option value="max">Hottest (CPU / GPU Max)</option>
+                <option value="gpu">NVIDIA GPU Only</option>
+                <option value="cpu">CPU Only</option>
+              </select>
+            </label>
+            <div class="field">
+              <span>Quick Activate</span>
+              <button class="btn btn-primary" id="btn-mode-thermal">🌡️ Activate Thermal Guard</button>
+            </div>
+          </div>
+          <div class="sliders mt-10">
+            <div class="slider-row">
+              <div class="slider-label"><span>Cool Baseline (Cyan)</span><strong id="val-cool">42°C</strong></div>
+              <input type="range" id="rng-cool" min="25" max="65" step="1" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>Hot Alert Threshold (Red)</span><strong id="val-hot">85°C</strong></div>
+              <input type="range" id="rng-hot" min="60" max="100" step="1" />
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 3: AUTO-PROFILES & WLED -->
+    <main class="tab-panel" id="tab-profiles">
+      <div class="grid-2col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Per-Game / App Auto-Profiles</h2>
+            <label class="toggle">
+              <input type="checkbox" id="chk-auto-profiles" />
+              <span>Enable Auto-Switch</span>
+            </label>
+          </div>
+          <p class="muted mb-10">
+            Active foreground process: <code id="live-proc-name">detecting…</code>
+          </p>
+          <div class="profile-form">
+            <input type="text" id="prof-name" placeholder="Rule name (e.g. Valorant)" />
+            <input type="text" id="prof-proc" placeholder="Process (e.g. valorant.exe)" />
+            <select id="prof-mode"></select>
+            <button class="btn btn-primary btn-sm" id="btn-add-profile">+ Add Profile</button>
+          </div>
+          <div id="profiles-list" class="profiles-list mt-12"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>WLED Network Sync (UDP DDP)</h2>
+            <label class="toggle">
+              <input type="checkbox" id="chk-wled-enable" />
+              <span>Stream Live Colors</span>
+            </label>
+          </div>
+          <p class="muted mb-10">
+            Broadcasts real-time screen &amp; effect perimeter colors over UDP DDP (port 4048) to any WLED desk strip on your LAN with zero extra latency.
+          </p>
+          <div class="form-grid">
+            <label class="field">
+              <span>WLED Device IP</span>
+              <input type="text" id="inp-wled-host" placeholder="192.168.1.100" />
+            </label>
+            <label class="field">
+              <span>DDP Port</span>
+              <input type="number" id="inp-wled-port" min="1" max="65535" value="4048" />
+            </label>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 4: HARDWARE & SYSTEM -->
+    <main class="tab-panel" id="tab-hardware">
+      <div class="grid-2col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Detected USB HID Controllers</h2>
+            <span class="muted" id="hw-version-text">—</span>
+          </div>
+          <div id="hw-devices-list" class="hw-list"></div>
+          <div class="flash-bar mt-12">
+            <select id="sel-flash-led"></select>
+            <button class="btn btn-ghost btn-sm" id="btn-flash-led">⚡ Flash LED</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Windows Tray & Startup</h2>
+          </div>
+          <div class="stack">
+            <label class="toggle">
+              <input type="checkbox" id="chk-min-tray" />
+              <span>Minimize &amp; Close button hide silently to Windows System Tray</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="chk-startup" />
+              <span>Start silently in tray with Windows (<code>AlienSync.exe --headless</code>)</span>
+            </label>
+            <div class="info-box mt-12">
+              <strong>Native Rust + Tauri v2 Architecture</strong>
+              <ul>
+                <li>Zero Python, zero AWCC, zero LightFX.dll, zero Admin rights</li>
+                <li>Event-driven Win32 <code>WH_KEYBOARD_LL</code> hook (zero polling overhead)</li>
+                <li>Real-time WASAPI Loopback 16-band FFT &amp; dynamic NVML telemetry</li>
+                <li>UI event streaming pauses automatically while minimized to tray</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
